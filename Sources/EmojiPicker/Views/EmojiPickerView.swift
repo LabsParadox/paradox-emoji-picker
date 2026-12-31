@@ -15,7 +15,7 @@ struct EmojiPickerView: View {
 
   @State private var sectionTitle = ""
   @State private var searchText = ""
-  @State private var filteredEmojis: [Emoji] = []
+  @State private var filteredEmojis = EmojiRepository.shared.emojis
 
   // MARK: - Initializers
 
@@ -30,51 +30,12 @@ struct EmojiPickerView: View {
   // MARK: - Body
 
   var body: some View {
-    VStack {
-      searchBar
-        .padding(.horizontal, .small)
-
-      if filteredEmojis.isEmpty {
-        HStack {
-          Text("No Results")
-            .foregroundStyle(.secondary)
-            .font(.subheadline)
-            .frame(maxWidth: .infinity, alignment: .center)
-        }
-        .frame(height: 32)
-      } else {
-        ScrollView(.horizontal, showsIndicators: false) {
-          LazyHStack(spacing: 8) {
-            ForEach(filteredEmojis) { emoji in
-              Button {
-                onEmojiSelected(emoji)
-              } label: {
-                Text(emoji.value ?? "")
-                  .font(.system(size: 32))
-                  .frame(width: 44, height: 44)
-              } // Button
-            } // ForEach
-          } // LazyHStack
-        } // ScrollView
-        .frame(height: 32)
-        .padding(.leading, .extraSmall)
-      } // if/else (filteredEmojis.isEmpty)
-    } // VStack
-    .padding(.vertical, 8)
-    .background(.ultraThinMaterial)
-    .onAppear {
-      filteredEmojis = emojis
-      isSearchFocused = true
-    }
-    .onChange(of: searchText) {
-      updateFilteredEmojis()
-    }
-    .onChange(of: isSearchFocused) {
-      if !isSearchFocused {
-        onDismiss()
-      }
-    }
-  } // body
+    glassControls
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
+      .animation(.smooth(duration: 0.3), value: isSearchFocused)
+      .onChange(of: searchText) { updateFilteredEmojis() }
+  }  // body
 
   private func updateFilteredEmojis() {
     let query = searchText.lowercased()
@@ -82,54 +43,119 @@ struct EmojiPickerView: View {
       filteredEmojis = emojis
     } else {
       filteredEmojis = emojis.filter { emoji in
-        emoji.value?.contains(query) == true ||
-          emoji.description.lowercased().contains(query) ||
-          emoji.aliases.contains(where: { $0.contains(query) }) ||
-          emoji.tags.contains(where: { $0.contains(query) })
-      } // filteredEmojis...
-    } // if/else (query.isEmpty)
-  } // updateFilteredEmojis()
-} // EmojiPickerView (struct)
+        emoji.value?.contains(query) == true || emoji.description.lowercased().contains(query)
+          || emoji.aliases.contains(where: { $0.contains(query) })
+          || emoji.tags.contains(where: { $0.contains(query) })
+      }  // filteredEmojis...
+    }  // if/else (query.isEmpty)
+  }  // updateFilteredEmojis()
+}  // EmojiPickerView (struct)
 
 extension EmojiPickerView {
-  private var searchBar: some View {
-    HStack(alignment: .center) {
-      HStack {
-        Image(systemName: "magnifyingglass")
+  private var controlHeight: CGFloat { 48 }
+  private var emojiRowHeight: CGFloat { 48 }
+  private var emojiRowCount: Int { isSearchFocused ? 1 : 3 }
+
+  @ViewBuilder
+  private var glassControls: some View {
+    #if os(visionOS)
+      controls
+    #else
+      GlassEffectContainer(spacing: 0) { controls }
+    #endif
+  }  // glassControls
+
+  private var controls: some View {
+    VStack(spacing: 8) {
+      emojiGrid
+
+      HStack(spacing: 8) {
+        searchField
+        closeButton
+      }  // HStack
+    }  // VStack
+  }  // controls
+
+  private var emojiGrid: some View {
+    Group {
+      if filteredEmojis.isEmpty {
+        Text("No Results")
           .foregroundStyle(.secondary)
+          .font(.subheadline)
+      } else {
+        ScrollView(.horizontal) {
+          LazyHGrid(
+            rows: Array(
+              repeating: GridItem(.fixed(emojiRowHeight), spacing: 0),
+              count: emojiRowCount
+            ),
+            spacing: 4
+          ) {
+            ForEach(filteredEmojis) { emoji in
+              Button {
+                onEmojiSelected(emoji)
+              } label: {
+                Text(emoji.value ?? "")
+                  .font(.system(size: 32))
+                  .frame(width: 44, height: emojiRowHeight)
+                  .contentShape(.rect)
+              }  // Button
+              .buttonStyle(.plain)
+              .accessibilityLabel(emoji.description)
+            }  // ForEach
+          }  // LazyHGrid
+          .padding(.vertical, 8)
+        }  // ScrollView
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, 12, for: .scrollContent)
+      }  // if/else (filteredEmojis.isEmpty)
+    }  // Group
+    .frame(maxWidth: .infinity)
+    .frame(height: emojiRowHeight * CGFloat(emojiRowCount) + 16)
+    .clipShape(.rect(cornerRadius: 32))
+    .emojiPickerGlass(isInteractive: false, in: .rect(cornerRadius: 32))
+  }  // emojiGrid
 
-        TextField("Describe an Emoji", text: $searchText)
-          .textInputAutocapitalization(.never)
-          .disableAutocorrection(true)
-          .keyboardType(.asciiCapable)
-          .focused($isSearchFocused)
+  private var searchField: some View {
+    HStack(spacing: 8) {
+      Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
 
-        if !searchText.isEmpty {
-          Button {
-            searchText = ""
-          } label: {
-            Image(systemName: "xmark.circle.fill")
-              .foregroundStyle(.secondary)
-          } // Button (x)
-          .buttonStyle(.plain)
-        } // if (!searchText.isEmpty)
-      } // HStack
-      .padding(.horizontal, .small)
-      .frame(height: 36)
-      .background(.background)
-      .clipShape(Capsule())
+      TextField("Describe an Emoji", text: $searchText)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .keyboardType(.asciiCapable)
+        .focused($isSearchFocused)
 
-      Button {
-        isSearchFocused = false
-        onDismiss()
-      } label: {
-        Image(systemName: "checkmark.circle.fill")
-          .font(.system(size: 32))
-          .symbolRenderingMode(.multicolor)
-          .foregroundStyle(.blue)
-      } // Button (check)
-      .buttonStyle(.plain)
-      .frame(width: 36, height: 36)
-    } // HStack
-  } // searchBar
-} // EmojiPickerView (extension)
+      if !searchText.isEmpty {
+        Button {
+          searchText = ""
+        } label: {
+          Image(systemName: "xmark.circle.fill")
+            .foregroundStyle(.secondary)
+        }  // Button
+        .buttonStyle(.plain)
+        .accessibilityLabel("Clear Search")
+      }  // if (!searchText.isEmpty)
+    }  // HStack
+    .padding(.horizontal, 16)
+    .frame(height: controlHeight)
+    .emojiPickerGlass(in: .capsule)
+  }  // searchField
+
+  private var closeButton: some View {
+    Button {
+      isSearchFocused = false
+      onDismiss()
+    } label: {
+      Image(systemName: "chevron.down")
+        .font(.title3)
+        .fontWeight(.semibold)
+        .frame(width: controlHeight, height: controlHeight)
+        .contentShape(.circle)
+    }  // Button
+    .buttonStyle(.plain)
+    .emojiPickerGlass(in: .circle)
+    .accessibilityLabel("Close")
+  }  // closeButton
+}  // EmojiPickerView (extension)
