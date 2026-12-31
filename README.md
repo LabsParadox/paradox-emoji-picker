@@ -2,8 +2,9 @@
 ### 💬 Forked From Mihai Petrenco's ([@mpetrenco](https://github.com/mpetrenco)) Emoji Picker [Repo](https://github.com/mpetrenco/EmojiPicker)
 ---------
 
+
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/c8a94e7f-2155-4cc4-83f4-67d14bdcd7fe" 
+  <img src="https://github.com/user-attachments/assets/344a9e7f-79a5-48f4-a5f2-84ac4bfdaf9c" 
        alt="Example of the Paradox Emoji Picker being used in Radar's iOS app."
        style="max-width: 200px; width: 40%; height: auto;">
 </p>
