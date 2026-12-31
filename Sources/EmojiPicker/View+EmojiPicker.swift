@@ -1,6 +1,6 @@
 import SwiftUI
 
-public extension View {
+extension View {
   /// Displays an emoji picker sheet.
   ///
   /// - Parameters:
@@ -8,7 +8,7 @@ public extension View {
   ///   - onEmojiSelected: a callback with the selected `Emoji` value;
   ///
   /// - Returns: a `View` which contains the emoji picker sheet.
-  func emojiPicker(
+  public func emojiPicker(
     isDisplayed: Binding<Bool>,
     onEmojiSelected: @escaping (Emoji?) -> Void
   ) -> some View {

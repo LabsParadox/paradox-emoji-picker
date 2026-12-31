@@ -1,11 +1,12 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.2
 
 import PackageDescription
 
 let package = Package(
   name: "EmojiPicker",
   platforms: [
-    .iOS(.v17)
+    .iOS(.v26),
+    .visionOS(.v26),
   ],
   products: [
     .library(

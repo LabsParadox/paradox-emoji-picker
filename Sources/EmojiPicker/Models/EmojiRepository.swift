@@ -1,14 +1,14 @@
 import Foundation
 
-struct EmojiRepository {
+struct EmojiRepository: Sendable {
   // MARK: - Properties
-    
+
   static let shared = EmojiRepository()
   private(set) var categories: [EmojiCategory] = []
   private(set) var emojis: [Emoji] = []
-    
+
   // MARK: - Initializers
-    
+
   init() {
     do {
       let emojis = try decodeEmojis()
@@ -18,9 +18,9 @@ struct EmojiRepository {
       fatalError(error.localizedDescription)
     }
   }
-    
+
   // MARK: - Helpers
-    
+
   private func decodeEmojis() throws -> [Emoji] {
     let url = Bundle.module.url(
       forResource: "emojis",
@@ -29,24 +29,24 @@ struct EmojiRepository {
     let data = try Data(contentsOf: url!)
     return try JSONDecoder().decode([Emoji].self, from: data)
   }
-    
+
   private func sortCategories(for emojis: [Emoji]) -> [EmojiCategory] {
     var categories: [EmojiCategory] = []
-        
+
     for categoryType in EmojiCategoryType.allCases {
       let emojis = emojis.filter {
         $0.category == categoryType.title
       }
-            
+
       let category = EmojiCategory(
         title: categoryType.title,
         iconName: categoryType.iconName,
         emojis: emojis
       )
-            
+
       categories.append(category)
     }
-        
+
     return categories
   }
 }

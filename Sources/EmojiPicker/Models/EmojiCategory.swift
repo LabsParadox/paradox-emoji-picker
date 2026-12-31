@@ -1,8 +1,8 @@
 import Foundation
 
-struct EmojiCategory: Hashable, Identifiable {
-    let id = UUID()
-    let title: String
-    let iconName: String
-    let emojis: [Emoji]
+struct EmojiCategory: Sendable, Hashable, Identifiable {
+  let id = UUID()
+  let title: String
+  let iconName: String
+  let emojis: [Emoji]
 }
